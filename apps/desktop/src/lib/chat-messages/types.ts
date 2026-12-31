@@ -244,6 +244,8 @@ export type GatewayEventPayload = {
   install_warning?: string
   personality?: string
   usage?: Partial<UsageStats>
+  /** session.usage reports null on the primary and omits this on partial updates. */
+  fallback_model?: null | string
   // Canonical session.usage ticks carry cumulative counters at the payload top level; older ticker frames nest the desktop Usage shape above.
   api_calls?: number | null
   cache_read_tokens?: number | null

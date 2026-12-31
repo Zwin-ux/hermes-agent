@@ -164,6 +164,8 @@ export interface ClientSessionState {
   provider: string
   revision?: number
   modelRevision?: number
+  /** Last observed serving route, scoped to the selection at the time of the tick. */
+  servingFallback?: null | { model: string; provider: string; selectedModel: string; selectedProvider: string }
   reasoningEffort: string
   /** Gateway-reported wire level for `reasoningEffort`; '' until the backend
    *  has stamped the current pick (so a clamp is never inferred client-side). */

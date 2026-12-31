@@ -231,10 +231,10 @@ function resolveModelSummaryLabel({
   }
 
   if (customPillLabel) {
-    return customPillLabel
+    return (model.servingFallbackPrefix ?? '') + customPillLabel
   }
 
-  return formatModelPillLabel(currentModel, {
+  const label = formatModelPillLabel(currentModel, {
     fastMode,
     listed: model.listedModels,
     requireCapabilities: !runtimeId,
@@ -242,6 +242,8 @@ function resolveModelSummaryLabel({
     supportsFast: model.supportsFast,
     supportsUltrafast: model.supportsUltrafast
   })
+
+  return (model.servingFallbackPrefix ?? '') + label
 }
 
 function resolveEffortSummaryLabel({

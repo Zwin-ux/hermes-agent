@@ -91,6 +91,24 @@ describe('useMessageStream status-bar usage scoping', () => {
     vi.restoreAllMocks()
   })
 
+  it('keeps a background fallback with its selection until a primary reply, even across partial ticks', () => {
+    const selected = { model: 'local-primary', provider: 'custom' }
+    sessionStates.set('tile', { ...createClientSessionState(), ...selected })
+    mountStream()
+    const tick = (payload: Record<string, unknown>) =>
+      act(() => stream.handleEvent({ payload, session_id: 'tile', type: 'session.usage' }))
+
+    tick({ ...GATEWAY_FRAME, fallback_model: GATEWAY_FRAME.model })
+    tick({ usage: { cache_warm_until: 5 } })
+    expect(sessionStates.get('tile')).toMatchObject({
+      ...selected,
+      servingFallback: { model: GATEWAY_FRAME.model, provider: GATEWAY_FRAME.provider, selectedModel: selected.model }
+    })
+    expect(sessionStates.get(SID)?.servingFallback).toBeUndefined()
+    tick({ ...GATEWAY_FRAME, ...selected, fallback_model: null })
+    expect(sessionStates.get('tile')?.servingFallback).toBeNull()
+  })
+
   it('merges a live session.usage tick from the focused session', () => {
     mountStream()
 

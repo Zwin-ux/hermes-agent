@@ -1,15 +1,20 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useChatBarState } from '@/app/chat/use-chat-bar-state'
 import { $widthClass } from '@/app/redesign/breakpoints'
 import { PaneVisibleContext } from '@/components/pane-shell/pane-visibility'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { createClientSessionState } from '@/lib/chat-runtime'
+import { modelOptionsQueryKey } from '@/lib/model-options'
 import { $approvalModes } from '@/store/approval-mode'
 import { $repoStatusByCwd } from '@/store/coding-status'
 import { $projectTree, $worktreeDialog } from '@/store/projects'
 import { $currentCwd, $gatewayState, $modelPickerOpen } from '@/store/session'
+import { $sessionStates } from '@/store/session-states'
 
 import { ComposerCompactKeyboardControlsButton, useCompactControlsSheet } from './compact-controls-sheet'
 import { ComposerModelRow } from './controls'
@@ -190,6 +195,7 @@ describe('ComposerCompactControlsSheet (HADESK-369)', () => {
 
   afterEach(() => {
     cleanup()
+    $sessionStates.set({})
     $widthClass.set('wide')
     $projectTree.set([])
     $currentCwd.set('')
@@ -198,6 +204,45 @@ describe('ComposerCompactControlsSheet (HADESK-369)', () => {
     $repoStatusByCwd.set({})
     $worktreeDialog.set(null)
     toggleReview.mockClear()
+  })
+
+  it.each([false, true])('names the serving fallback until the selection changes (compact=%s)', compact => {
+    const client = new QueryClient()
+    client.setQueryData(modelOptionsQueryKey('default', 'chat'), {
+      model: 'local-primary',
+      provider: 'custom',
+      providers: []
+    })
+    function Composer({ provider }: { provider: string }) {
+      const { model } = useChatBarState({
+        activeGatewayProfile: 'default',
+        activeSessionId: 'chat',
+        currentModel: 'local-primary',
+        currentProvider: provider,
+        gateway: null,
+        gatewayOpen: false
+      })
+      return <Harness compactControls={compact} model={{ ...sampleModel(), ...model }} />
+    }
+    const tree = (provider: string) => (
+      <QueryClientProvider client={client}>
+        <Composer provider={provider} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(tree('custom'))
+    const control = screen.getByTestId(compact ? 'composer-compact-controls-trigger' : 'model-pill')
+    const servingFallback = {
+      model: 'cloud-backup',
+      provider: 'other',
+      selectedModel: 'local-primary',
+      selectedProvider: 'custom'
+    }
+    act(() => $sessionStates.set({ chat: { ...createClientSessionState(), servingFallback } }))
+    // The end of this label is truncated in a narrow composer.
+    expect(control.textContent).toContain('Cloud Backup ← Local Primary')
+    expect(control.getAttribute('aria-label')).toContain('Cloud Backup')
+    rerender(tree('new-provider'))
+    expect(control.textContent).not.toContain('Cloud Backup')
   })
 
   it('keeps the 4 inline pills untouched when compactControls is false', () => {

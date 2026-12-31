@@ -563,6 +563,23 @@ function confirmQueuedCatalog({ deps, event, explicitSid, payload, sessionId }: 
   return true
 }
 
+// The next-turn selection stays on the primary. Capture the serving route from the
+// same tick as the reply: a later model.options read can already see the primary again.
+function servingFallback(state: ClientSessionState, payload: GatewayEventContext['payload']) {
+  if (payload?.fallback_model === undefined) {
+    return state.servingFallback
+  }
+  if (!payload.fallback_model || !payload.provider) {
+    return null
+  }
+  return {
+    model: payload.fallback_model,
+    provider: payload.provider,
+    selectedModel: state.model,
+    selectedProvider: state.provider
+  }
+}
+
 export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
   const { deps, event, payload, sessionId, explicitSid, isActiveEvent, occurredAt, fromActiveSource } = ctx
 
@@ -918,6 +935,7 @@ export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
       // while the primary-only global mirrors the active session.
       updateSessionState(sessionId, state => ({
         ...state,
+        servingFallback: servingFallback(state, payload),
         usage: mergeUsage({ calls: 0, input: 0, output: 0, total: 0, ...state.usage }, usage)
       }))
 

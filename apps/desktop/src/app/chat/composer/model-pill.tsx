@@ -184,13 +184,21 @@ export function ModelPill({
     ? copy.modelTitle(providerDisplayName(currentProvider), currentModel || copy.modelNone)
     : copy.switchModel
 
-  const title = pinnedOverride ? `${baseTitle} — ${copy.modelPinned}` : baseTitle
+  const { servingFallbackPrefix = '' } = model
+  const title = pinnedOverride ? `${baseTitle} — ${copy.modelPinned}` : servingFallbackPrefix + baseTitle
 
   if (!model.modelMenuContent) {
+    const pickerTitle = model.servingFallbackPrefix ? `${copy.openModelPicker} — ${title}` : copy.openModelPicker
+
     return (
-      <Tip delayDuration={HOVERABLE_TIP_DELAY_MS} hoverable label={pinnedOverride ? `${copy.openModelPicker} — ${copy.modelPinned}` : copy.openModelPicker} side="top">
+      <Tip
+        delayDuration={HOVERABLE_TIP_DELAY_MS}
+        hoverable
+        label={pinnedOverride ? `${copy.openModelPicker} — ${copy.modelPinned}` : pickerTitle}
+        side="top"
+      >
         <Button
-          aria-label={copy.openModelPicker}
+          aria-label={pickerTitle}
           className={pillClass}
           data-caret-hidden={hideCaret ? 'true' : undefined}
           data-testid="model-pill"
@@ -305,6 +313,7 @@ function ModelPillLabel({
     <>
       {currentModel.trim() ? (
         <span className="portal-composer-model-name truncate">
+          {model.servingFallbackPrefix}
           {pillLabel ??
             formatModelPillLabel(shownModel, {
               fastMode,

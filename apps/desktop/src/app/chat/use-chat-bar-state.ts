@@ -6,6 +6,9 @@ import { useMemo } from 'react'
 import type { HermesGateway } from '@/hermes'
 import { quickModelOptions } from '@/lib/chat-runtime'
 import { currentModelCapabilities, findCatalogProvider, modelOptionsQueryKey, requestModelOptions } from '@/lib/model-options'
+import { formatModelPillLabel, providerDisplayName } from '@/lib/model-status-label'
+import { useStoreSelector } from '@/lib/use-session-slice'
+import { $sessionStates } from '@/store/session-states'
 
 import type { ChatBarState } from './composer/types'
 
@@ -67,6 +70,18 @@ export function useChatBarState({
   const supportsUltrafast = caps ? Boolean(caps.ultrafast) : undefined
   const contextWindow = caps?.context_window
   const listedModels = findCatalogProvider(modelOptionsQuery.data?.providers ?? [], currentProvider)?.models
+  // A new pick must not inherit the previous selection's fallback.
+  const fallback = useStoreSelector($sessionStates, states =>
+    activeSessionId ? states[activeSessionId]?.servingFallback : undefined
+  )
+  const served =
+    fallback?.selectedModel === currentModel && fallback.selectedProvider === currentProvider ? fallback : null
+  const fallbackLabel =
+    served?.model && served.provider
+      ? served.model === currentModel
+        ? providerDisplayName(served.provider)
+        : formatModelPillLabel(served.model)
+      : undefined
 
   return useMemo<ChatBarState>(
     () => ({
@@ -81,6 +96,8 @@ export function useChatBarState({
         modelMenuContent,
         quickModels,
         reasoningMenuContent,
+        // Keep the serving route visible when the end of a long label is truncated.
+        servingFallbackPrefix: fallbackLabel ? `${fallbackLabel} ← ` : undefined,
         supportsFast,
         supportsReasoning,
         supportsUltrafast
@@ -104,6 +121,7 @@ export function useChatBarState({
       modelMenuContent,
       quickModels,
       reasoningMenuContent,
+      fallbackLabel,
       supportsFast,
       supportsReasoning,
       supportsUltrafast

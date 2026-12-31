@@ -24,6 +24,7 @@ export interface ChatBarState {
   model: {
     model: string
     provider: string
+    servingFallbackPrefix?: string
     canSwitch: boolean
     loading?: boolean
     quickModels?: QuickModelOption[]
